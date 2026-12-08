@@ -688,11 +688,11 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     if (typeof window === 'undefined') return;
 
     if (currentTrack && isPlaying) {
-      document.title = `▶ ${currentTrack.title} · ${currentTrack.artist} — Sonara`;
+      document.title = `▶ ${currentTrack.title} · ${currentTrack.artist} — Vibra`;
     } else if (currentTrack) {
-      document.title = `${currentTrack.title} — Sonara`;
+      document.title = `${currentTrack.title} — Vibra`;
     } else {
-      document.title = 'Sonara — Spatial Music';
+      document.title = 'Vibra — Music';
     }
 
     if (isPlaying && settings.backgroundPlay && currentTrack) {
@@ -980,7 +980,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: currentTrack.title,
         artist: currentTrack.artist,
-        album: currentTrack.album?.name || 'Sonara Music',
+        album: currentTrack.album?.name || 'Vibra Music',
         artwork: currentTrack.thumbnail
           ? [
               { src: currentTrack.thumbnail, sizes: '256x256', type: 'image/jpeg' },
@@ -1365,12 +1365,12 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         // ignore
       }
     }
-    showToast('Preferences reset to Sonara defaults');
+    showToast('Preferences reset to Vibra defaults');
   }, [showToast]);
 
   const exportLibraryBackup = useCallback(() => {
     const payload = {
-      app: 'Sonara',
+      app: 'Vibra',
       version: 1,
       exportedAt: new Date().toISOString(),
       history,
