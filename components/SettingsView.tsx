@@ -1947,7 +1947,7 @@ export function SettingsView() {
       {/* 5. DEVELOPER COMMUNITY */}
       {showSection(
         'community',
-        'community komunitas developer saluran whatsapp tiktok telegram sannforum sann404 forum group'
+        'community komunitas developer saluran whatsapp tiktok telegram zaky forum group'
       ) && (
         <section data-testid="developer-community" className="space-y-2.5">
           <h2 className="px-1 text-[12px] font-bold uppercase tracking-wider text-[var(--m3-primary)]">
@@ -1956,7 +1956,7 @@ export function SettingsView() {
           <div className="rounded-[24px] metro-surface overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06]">
             {/* Saluran WhatsApp */}
             <a
-              href="https://whatsapp.com/channel/0029Vb7vOOyLY6cyTRQF1M06"
+              href=""
               target="_blank"
               rel="noopener noreferrer"
               className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
@@ -1973,7 +1973,7 @@ export function SettingsView() {
                     Saluran WhatsApp
                   </p>
                   <p className="text-[12.5px] opacity-60 truncate mt-0.5">
-                    whatsapp.com/channel/0029Vb7vOOyLY6cyTRQF1M06
+                    whatsapp.com/channel/
                   </p>
                 </div>
               </div>
@@ -1982,7 +1982,7 @@ export function SettingsView() {
 
             {/* TikTok */}
             <a
-              href="https://www.tiktok.com/@sannforum.id"
+              href="https://www.tiktok.com/"
               target="_blank"
               rel="noopener noreferrer"
               className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
@@ -2012,7 +2012,7 @@ export function SettingsView() {
 
             {/* Telegram */}
             <a
-              href="https://t.me/sannnforums"
+              href="https://t.me/"
               target="_blank"
               rel="noopener noreferrer"
               className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
@@ -2039,7 +2039,7 @@ export function SettingsView() {
             {/* Subtle, balanced attribution matching Settings typography */}
             <div className="px-4 py-3">
               <p className="text-[11.5px] font-medium tracking-wide opacity-55">
-                POWERED BY SANN404 FORUM GROUP
+                POWERED BY ZAKY
               </p>
             </div>
           </div>
