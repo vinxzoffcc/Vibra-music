@@ -7,9 +7,9 @@ import {
   AlignLeft,
   AlignRight,
   Check,
+  ChevronRight,
   Database,
   Download,
-  ExternalLink,
   Eye,
   EyeOff,
   FastForward,
@@ -22,12 +22,10 @@ import {
   Info,
   KeyRound,
   Layers,
-  MessageCircle,
   MessageSquareQuote,
   Minus,
   Moon,
   MoonStar,
-  Music2,
   Palette,
   PauseCircle,
   PictureInPicture2,
@@ -35,7 +33,6 @@ import {
   Radio,
   RotateCcw,
   Search as SearchIcon,
-  Send,
   Shapes,
   SlidersHorizontal,
   Sparkles,
@@ -217,6 +214,39 @@ function M3Switch({
   );
 }
 
+function SectionToggle({
+  title,
+  open,
+  onToggle,
+}: {
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      className="w-full flex items-center justify-between gap-3 px-1 py-0.5 group text-left"
+    >
+      <span className="flex items-center gap-2">
+        <ChevronRight
+          className={`w-4 h-4 text-[var(--m3-primary)] transition-transform duration-300 ${
+            open ? 'rotate-90' : ''
+          }`}
+        />
+        <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--m3-primary)]">
+          {title}
+        </span>
+      </span>
+      <span className="text-[11px] font-semibold opacity-45 group-hover:opacity-80 transition-opacity">
+        {open ? 'Hide' : 'Show'}
+      </span>
+    </button>
+  );
+}
+
 function PreferenceRow({
   icon: Icon,
   title,
@@ -306,6 +336,32 @@ export function SettingsView() {
   const showSection = (category: SettingsCategory, sectionKeywords: string) => {
     if (normalizedFilter) return matchesSearch(sectionKeywords);
     return activeCategory === 'all' || activeCategory === category;
+  };
+
+  // Collapsible accordion state — each section can be folded/unfolded
+  const [collapsedSections, setCollapsedSections] = useState<
+    Partial<Record<SettingsCategory, boolean>>
+  >({
+    lyrics: true,
+    player: true,
+    content: true,
+    storage: true,
+    community: true,
+    about: true,
+  });
+
+  const toggleSection = (category: SettingsCategory) =>
+    setCollapsedSections((prev) => ({
+      ...prev,
+      [category]: !prev[category],
+    }));
+
+  const isSectionOpen = (category: SettingsCategory) => {
+    // While searching, always reveal matches
+    if (normalizedFilter) return true;
+    // When a category chip is active, that section is always expanded
+    if (activeCategory !== 'all') return activeCategory === category;
+    return !collapsedSections[category];
   };
 
   const storageSummaryKb = useMemo(() => {
@@ -443,10 +499,16 @@ export function SettingsView() {
         'appearance theme dark light pure black amoled dynamic color accent palette Vibra navigation bar dock style liquid glass default android player background blurred artwork gradient animated slider squiggly wavy slim corner radius swipe gesture expressive controls classic ambient aod clock bold minimal stacked shape squircle circle diamond'
       ) && (
         <section className="space-y-2.5">
-          <h2 className="px-1 text-[12px] font-bold uppercase tracking-wider text-[var(--m3-primary)]">
-            Appearance
-          </h2>
-          <div className="rounded-[24px] metro-surface overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+          <SectionToggle
+            title="Appearance"
+            open={isSectionOpen('appearance')}
+            onToggle={() => toggleSection('appearance')}
+          />
+          <div
+            className={`rounded-[24px] metro-surface overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06] ${
+              isSectionOpen('appearance') ? '' : 'hidden'
+            }`}
+          >
             {/* Theme Mode */}
             <div className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3.5 min-w-0">
@@ -964,9 +1026,12 @@ export function SettingsView() {
         'lyrics animation apple braccato expressive simple none alignment left center right font size line spacing progressive blur neutral color tap seek auto scroll timing offset sync'
       ) && (
         <section data-testid="settings-lyrics-section" className="space-y-2.5">
-          <h2 className="px-1 text-[12px] font-bold uppercase tracking-wider text-[var(--m3-primary)]">
-            Lyrics &amp; Animation
-          </h2>
+          <SectionToggle
+            title="Lyrics &amp; Animation"
+            open={isSectionOpen('lyrics')}
+            onToggle={() => toggleSection('lyrics')}
+          />
+          <div className={isSectionOpen('lyrics') ? 'space-y-2.5' : 'hidden'}>
 
           {/* Live Interactive Lyrics Preview */}
           <LyricsSettingsPreview
@@ -1322,6 +1387,7 @@ export function SettingsView() {
               </div>
             </div>
           </div>
+          </div>
         </section>
       )}
 
@@ -1331,10 +1397,16 @@ export function SettingsView() {
         'player audio background playback dynamic island pip popout speed rate sleep timer radio automix hide video seek duration keep paused song change auto skip error'
       ) && (
         <section className="space-y-2.5">
-          <h2 className="px-1 text-[12px] font-bold uppercase tracking-wider text-[var(--m3-primary)]">
-            Player & Audio
-          </h2>
-          <div className="rounded-[24px] metro-surface overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+          <SectionToggle
+            title="Player & Audio"
+            open={isSectionOpen('player')}
+            onToggle={() => toggleSection('player')}
+          />
+          <div
+            className={`rounded-[24px] metro-surface overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06] ${
+              isSectionOpen('player') ? '' : 'hidden'
+            }`}
+          >
             {/* Background Audio Keep-Alive */}
             <PreferenceRow
               icon={Headphones}
@@ -1665,10 +1737,16 @@ export function SettingsView() {
         'content region country language indonesia us japan korea cookie youtube music account'
       ) && (
         <section className="space-y-2.5">
-          <h2 className="px-1 text-[12px] font-bold uppercase tracking-wider text-[var(--m3-primary)]">
-            Content & Account
-          </h2>
-          <div className="rounded-[24px] metro-surface overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+          <SectionToggle
+            title="Content & Account"
+            open={isSectionOpen('content')}
+            onToggle={() => toggleSection('content')}
+          />
+          <div
+            className={`rounded-[24px] metro-surface overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06] ${
+              isSectionOpen('content') ? '' : 'hidden'
+            }`}
+          >
             {/* Content Region */}
             <div className="px-4 py-3.5 space-y-3">
               <div className="flex items-center gap-3.5">
@@ -1793,10 +1871,16 @@ export function SettingsView() {
         'storage backup restore export import json history search liked playlists reset clear'
       ) && (
         <section className="space-y-2.5">
-          <h2 className="px-1 text-[12px] font-bold uppercase tracking-wider text-[var(--m3-primary)]">
-            Storage & Backup
-          </h2>
-          <div className="rounded-[24px] metro-surface overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+          <SectionToggle
+            title="Storage & Backup"
+            open={isSectionOpen('storage')}
+            onToggle={() => toggleSection('storage')}
+          />
+          <div
+            className={`rounded-[24px] metro-surface overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06] ${
+              isSectionOpen('storage') ? '' : 'hidden'
+            }`}
+          >
             {/* Live Local Library Footprint */}
             <div className="px-4 py-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
@@ -1944,97 +2028,93 @@ export function SettingsView() {
         </section>
       )}
 
-      {/* 5. DEVELOPER COMMUNITY */}
+      {/* 5. SUPPORT & CREDITS */}
       {showSection(
         'community',
-        'community komunitas developer saluran whatsapp tiktok telegram zaky forum group'
+        'community komunitas developer dukungan kredit support zaky momy friend group'
       ) && (
         <section data-testid="developer-community" className="space-y-2.5">
-          <h2 className="px-1 text-[12px] font-bold uppercase tracking-wider text-[var(--m3-primary)]">
-            Komunitas Developer
-          </h2>
-          <div className="rounded-[24px] metro-surface overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06]">
-            {/* Saluran WhatsApp */}
-            <a
-              href=""
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
-            >
+          <SectionToggle
+            title="Dukungan &amp; Kredit"
+            open={isSectionOpen('community')}
+            onToggle={() => toggleSection('community')}
+          />
+          <div
+            className={`rounded-[24px] metro-surface overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.06] ${
+              isSectionOpen('community') ? '' : 'hidden'
+            }`}
+          >
+            {/* zaky — Developer */}
+            <div className="w-full flex items-center justify-between gap-3 px-4 py-3.5">
               <div className="flex items-center gap-3.5 min-w-0 flex-1">
                 <span
-                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: '#22C55E22', color: '#22C55E' }}
+                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-[14px] font-bold"
+                  style={{ backgroundColor: '#6366F122', color: '#6366F1' }}
                 >
-                  <MessageCircle className="w-[18px] h-[18px]" />
+                  Z
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14.5px] font-semibold leading-snug">
-                    Saluran WhatsApp
-                  </p>
+                  <p className="text-[14.5px] font-semibold leading-snug">zaky</p>
                   <p className="text-[12.5px] opacity-60 truncate mt-0.5">
-                    whatsapp.com/channel/
+                    Developer
                   </p>
                 </div>
               </div>
-              <ExternalLink className="w-4 h-4 opacity-50 shrink-0" />
-            </a>
+              <span
+                className="px-2.5 py-1 rounded-full text-[10.5px] font-bold tracking-wide shrink-0"
+                style={{ backgroundColor: '#6366F122', color: '#6366F1' }}
+              >
+                DEV
+              </span>
+            </div>
 
-            {/* TikTok */}
-            <a
-              href="https://www.tiktok.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
-            >
+            {/* momy — Support */}
+            <div className="w-full flex items-center justify-between gap-3 px-4 py-3.5">
               <div className="flex items-center gap-3.5 min-w-0 flex-1">
                 <span
-                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-                  style={{
-                    backgroundColor:
-                      'color-mix(in srgb, var(--m3-primary) 14%, transparent)',
-                    color: 'var(--m3-primary)',
-                  }}
+                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-[14px] font-bold"
+                  style={{ backgroundColor: '#EC489922', color: '#EC4899' }}
                 >
-                  <Music2 className="w-[18px] h-[18px]" />
+                  M
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14.5px] font-semibold leading-snug">
-                    TikTok
-                  </p>
+                  <p className="text-[14.5px] font-semibold leading-snug">momy</p>
                   <p className="text-[12.5px] opacity-60 truncate mt-0.5">
-                    @sannforum.id
+                    Support
                   </p>
                 </div>
               </div>
-              <ExternalLink className="w-4 h-4 opacity-50 shrink-0" />
-            </a>
+              <span
+                className="px-2.5 py-1 rounded-full text-[10.5px] font-bold tracking-wide shrink-0"
+                style={{ backgroundColor: '#EC489922', color: '#EC4899' }}
+              >
+                SUPP
+              </span>
+            </div>
 
-            {/* Telegram */}
-            <a
-              href="https://t.me/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
-            >
+            {/* friend — Support */}
+            <div className="w-full flex items-center justify-between gap-3 px-4 py-3.5">
               <div className="flex items-center gap-3.5 min-w-0 flex-1">
                 <span
-                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: '#38BDF822', color: '#38BDF8' }}
+                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-[14px] font-bold"
+                  style={{ backgroundColor: '#14B8A622', color: '#14B8A6' }}
                 >
-                  <Send className="w-[18px] h-[18px]" />
+                  F
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14.5px] font-semibold leading-snug">
-                    Telegram
-                  </p>
+                  <p className="text-[14.5px] font-semibold leading-snug">friend</p>
                   <p className="text-[12.5px] opacity-60 truncate mt-0.5">
-                    t.me/sannnforums
+                    Support
                   </p>
                 </div>
               </div>
-              <ExternalLink className="w-4 h-4 opacity-50 shrink-0" />
-            </a>
+              <span
+                className="px-2.5 py-1 rounded-full text-[10.5px] font-bold tracking-wide shrink-0"
+                style={{ backgroundColor: '#14B8A622', color: '#14B8A6' }}
+              >
+                SUPPORT
+              </span>
+            </div>
 
             {/* Subtle, balanced attribution matching Settings typography */}
             <div className="px-4 py-3">
@@ -2049,10 +2129,16 @@ export function SettingsView() {
       {/* 6. ABOUT */}
       {showSection('about', 'about Vibra version ytmusic-api vercel') && (
         <section className="space-y-2.5">
-          <h2 className="px-1 text-[12px] font-bold uppercase tracking-wider text-[var(--m3-primary)]">
-            About
-          </h2>
-          <div className="rounded-[24px] metro-surface p-4 flex items-center gap-3.5">
+          <SectionToggle
+            title="About"
+            open={isSectionOpen('about')}
+            onToggle={() => toggleSection('about')}
+          />
+          <div
+            className={`rounded-[24px] metro-surface p-4 flex items-center gap-3.5 ${
+              isSectionOpen('about') ? '' : 'hidden'
+            }`}
+          >
             <span
               className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
               style={{

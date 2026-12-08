@@ -23,6 +23,11 @@ import {
   toggleShuffleQueue,
   type QueueState,
 } from '@/lib/metrolist/queue';
+import {
+  AudioPlayerEngine,
+  ensureYouTubeIframeApi,
+  YT_PLAYER_STATE,
+} from '@/lib/metrolist/audioEngine';
 import { DEFAULT_SETTINGS } from '@/lib/metrolist/seed';
 import { resolveMetrolistTheme } from '@/lib/metrolist/theme';
 import {
@@ -253,6 +258,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
 
   const ytContainerRef = useRef<HTMLDivElement | null>(null);
   const ytPlayerRef = useRef<YTPlayerInstance | null>(null);
+  const videoStagePlayerRef = useRef<YTPlayerInstance | null>(null);
   const ytReadyRef = useRef(false);
   const lastLoadedVideoIdRef = useRef<string | null>(null);
   const nextTrackRef = useRef<(manual?: boolean) => void>(() => {});
@@ -448,146 +454,105 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     hydrated,
   ]);
 
-  // Initialize YouTube IFrame Player API lazily
+  // Initialize the HTMLAudioElement-backed playback engine
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (ytPlayerRef.current) return;
 
-    const initPlayer = () => {
-      if (!ytContainerRef.current || ytPlayerRef.current || !window.YT?.Player) return;
-      try {
-        ytPlayerRef.current = new window.YT.Player(ytContainerRef.current, {
-          height: '100%',
-          width: '100%',
-          playerVars: {
-            autoplay: 0,
-            controls: 0,
-            disablekb: 1,
-            fs: 0,
-            iv_load_policy: 3,
-            modestbranding: 1,
-            playsinline: 1,
-            rel: 0,
-            origin: window.location.origin,
+    try {
+      ytPlayerRef.current = new AudioPlayerEngine({
+        volume: volumeRef.current,
+        muted: isMutedRef.current,
+        events: {
+          onReady: (ev) => {
+            ytReadyRef.current = true;
+            ev.target.setVolume(volumeRef.current);
+            if (!isMutedRef.current) ev.target.unMute();
+            if (lastLoadedVideoIdRef.current) {
+              ev.target.loadVideoById(lastLoadedVideoIdRef.current);
+            }
           },
-          events: {
-            onReady: (ev) => {
-              ytReadyRef.current = true;
-              try {
-                const iframe = ev.target.getIframe?.();
-                if (iframe) {
-                  iframe.setAttribute(
-                    'allow',
-                    'autoplay; encrypted-media; picture-in-picture; fullscreen'
-                  );
+          onStateChange: (ev) => {
+            const PS = YT_PLAYER_STATE;
+            if (ev.data === PS.PLAYING) {
+              intendedPlayingRef.current = true;
+              userPausedRef.current = false;
+              bgRecoveryCountRef.current = 0;
+              setIsPlaying(true);
+              setIsBuffering(false);
+              if (!isMutedRef.current) {
+                try {
+                  ev.target.unMute();
+                  ev.target.setVolume(volumeRef.current);
+                } catch {
+                  // ignore
                 }
-              } catch {
-                // ignore
               }
-              ev.target.setVolume(volumeRef.current);
-              if (!isMutedRef.current) ev.target.unMute();
-              if (lastLoadedVideoIdRef.current) {
-                ev.target.loadVideoById(lastLoadedVideoIdRef.current);
-              }
-            },
-            onStateChange: (ev) => {
-              const PS = window.YT?.PlayerState;
-              if (!PS) return;
-              if (ev.data === PS.PLAYING) {
-                intendedPlayingRef.current = true;
-                userPausedRef.current = false;
+              const d = ev.target.getDuration();
+              if (d && d > 0) setDuration(d);
+            } else if (ev.data === PS.PAUSED) {
+              const now = Date.now();
+              if (now - bgRecoveryWindowStartRef.current > 6000) {
+                bgRecoveryWindowStartRef.current = now;
                 bgRecoveryCountRef.current = 0;
-                setIsPlaying(true);
-                setIsBuffering(false);
-                if (!isMutedRef.current) {
-                  try {
+              }
+              const shouldRecover = shouldAutoRecoverBackgroundPlayback({
+                backgroundPlayEnabled: settingsRef.current.backgroundPlay,
+                intendedPlaying: intendedPlayingRef.current,
+                userPaused: userPausedRef.current,
+                visibilityHidden:
+                  typeof document !== 'undefined' &&
+                  document.visibilityState === 'hidden',
+                popupActive: popupModeRef.current !== 'off',
+                ytState: 'paused',
+              });
+              if (shouldRecover && bgRecoveryCountRef.current < 6) {
+                bgRecoveryCountRef.current += 1;
+                try {
+                  if (!isMutedRef.current) {
                     ev.target.unMute();
                     ev.target.setVolume(volumeRef.current);
-                  } catch {
-                    // ignore
                   }
+                  ev.target.playVideo();
+                } catch {
+                  // ignore
                 }
-                const d = ev.target.getDuration();
-                if (d && d > 0) setDuration(d);
-              } else if (ev.data === PS.PAUSED) {
-                const now = Date.now();
-                if (now - bgRecoveryWindowStartRef.current > 6000) {
-                  bgRecoveryWindowStartRef.current = now;
-                  bgRecoveryCountRef.current = 0;
-                }
-                const shouldRecover = shouldAutoRecoverBackgroundPlayback({
-                  backgroundPlayEnabled: settingsRef.current.backgroundPlay,
-                  intendedPlaying: intendedPlayingRef.current,
-                  userPaused: userPausedRef.current,
-                  visibilityHidden:
-                    typeof document !== 'undefined' &&
-                    document.visibilityState === 'hidden',
-                  popupActive: popupModeRef.current !== 'off',
-                  ytState: 'paused',
-                });
-                if (shouldRecover && bgRecoveryCountRef.current < 6) {
-                  bgRecoveryCountRef.current += 1;
-                  try {
-                    if (!isMutedRef.current) {
-                      ev.target.unMute();
-                      ev.target.setVolume(volumeRef.current);
-                    }
-                    ev.target.playVideo();
-                  } catch {
-                    // ignore
-                  }
-                  resumePlaybackKeepAlive();
-                  return;
-                }
+                resumePlaybackKeepAlive();
+                return;
+              }
+              setIsPlaying(false);
+              setIsBuffering(false);
+            } else if (ev.data === PS.BUFFERING) {
+              setIsBuffering(true);
+            } else if (ev.data === PS.ENDED) {
+              setIsBuffering(false);
+              if (sleepEndOfTrackRef.current) {
+                sleepEndOfTrackRef.current = false;
+                setSleepTimerEndOfTrackState(false);
+                userPausedRef.current = true;
+                intendedPlayingRef.current = false;
                 setIsPlaying(false);
-                setIsBuffering(false);
-              } else if (ev.data === PS.BUFFERING) {
-                setIsBuffering(true);
-              } else if (ev.data === PS.ENDED) {
-                setIsBuffering(false);
-                if (sleepEndOfTrackRef.current) {
-                  sleepEndOfTrackRef.current = false;
-                  setSleepTimerEndOfTrackState(false);
-                  userPausedRef.current = true;
-                  intendedPlayingRef.current = false;
-                  setIsPlaying(false);
-                  showToast('Sleep timer paused at end of track');
-                  return;
-                }
+                showToast('Sleep timer paused at end of track');
+                return;
+              }
+              nextTrackRef.current(false);
+            }
+          },
+          onError: () => {
+            setIsBuffering(false);
+            if (settingsRef.current.autoSkipOnError) {
+              const now = Date.now();
+              if (now - lastAutoSkipAtRef.current > 2500) {
+                lastAutoSkipAtRef.current = now;
+                showToast('Track unavailable — skipping to next');
                 nextTrackRef.current(false);
               }
-            },
-            onError: () => {
-              setIsBuffering(false);
-              if (settingsRef.current.autoSkipOnError) {
-                const now = Date.now();
-                if (now - lastAutoSkipAtRef.current > 2500) {
-                  lastAutoSkipAtRef.current = now;
-                  showToast('Track unavailable — skipping to next');
-                  nextTrackRef.current(false);
-                }
-              }
-            },
+            }
           },
-        });
-      } catch {
-        // Headless/offline environments may block iframe script
-      }
-    };
-
-    if (window.YT?.Player) {
-      initPlayer();
-      return;
-    }
-
-    const existingScript = document.querySelector(
-      'script[src="https://www.youtube.com/iframe_api"]'
-    );
-    window.onYouTubeIframeAPIReady = () => initPlayer();
-    if (!existingScript) {
-      const tag = document.createElement('script');
-      tag.src = 'https://www.youtube.com/iframe_api';
-      tag.async = true;
-      document.head.appendChild(tag);
+        },
+      });
+    } catch {
+      // ignore environments without HTMLAudioElement support
     }
   }, [resumePlaybackKeepAlive, showToast]);
 
@@ -767,6 +732,87 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener('pageshow', handleWindowBlur);
     };
   }, [resumePlaybackKeepAlive]);
+
+  // Foreground "Video Stage": lazily mounts a muted YouTube IFrame purely for
+  // visuals, while audio keeps flowing from the <audio> engine (no double audio).
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const container = ytContainerRef.current;
+    const active = showVideoStage && isNowPlayingOpen && !!currentTrack;
+    const track = currentTrack;
+
+    if (!active || !container || !track) {
+      if (videoStagePlayerRef.current) {
+        try {
+          videoStagePlayerRef.current.destroy();
+        } catch {
+          // ignore
+        }
+        videoStagePlayerRef.current = null;
+      }
+      return;
+    }
+
+    let cancelled = false;
+    const startAt = ytPlayerRef.current?.getCurrentTime?.() ?? 0;
+
+    void ensureYouTubeIframeApi().then(() => {
+      if (cancelled || !window.YT?.Player) return;
+      if (videoStagePlayerRef.current) {
+        try {
+          videoStagePlayerRef.current.loadVideoById(track.videoId);
+          videoStagePlayerRef.current.seekTo(startAt, true);
+        } catch {
+          // ignore
+        }
+        return;
+      }
+      try {
+        videoStagePlayerRef.current = new window.YT.Player(container, {
+          videoId: track.videoId,
+          playerVars: {
+            autoplay: 1,
+            controls: 1,
+            playsinline: 1,
+            modestbranding: 1,
+            rel: 0,
+            origin: window.location.origin,
+          },
+          events: {
+            onReady: (ev) => {
+              try {
+                ev.target.mute();
+                ev.target.seekTo(startAt, true);
+                ev.target.playVideo();
+              } catch {
+                // ignore
+              }
+            },
+          },
+        });
+      } catch {
+        // ignore
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [showVideoStage, isNowPlayingOpen, currentTrack?.videoId]);
+
+  // Tear down the Video Stage iframe when the provider unmounts
+  useEffect(() => {
+    return () => {
+      if (videoStagePlayerRef.current) {
+        try {
+          videoStagePlayerRef.current.destroy();
+        } catch {
+          // ignore
+        }
+        videoStagePlayerRef.current = null;
+      }
+    };
+  }, []);
 
   // Playback progress ticker (Wall-clock drift-corrected + involuntary-pause watchdog) + Sleep timer monitor
   useEffect(() => {
