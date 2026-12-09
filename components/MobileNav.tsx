@@ -33,7 +33,11 @@ const MOBILE_TABS: Array<{
   { id: 'search', label: 'Search', icon: Search },
   { id: 'charts', label: 'Explore', icon: Compass },
   { id: 'library', label: 'Library', icon: Library },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
+
+// One slot is 100 / n % wide; the drag lens is centred on a slot.
+const TAB_SLOT_PERCENT = 100 / MOBILE_TABS.length;
 
 const LIQUID_SPRING = {
   type: 'spring' as const,
@@ -46,41 +50,6 @@ interface DragLensState {
   dragging: boolean;
   centerPercent: number;
   targetIndex: number;
-}
-
-export function MobileTopBar() {
-  const { setActiveTab, activeTab, openDetail } = useMusic();
-
-  return (
-    <header className="lg:hidden sticky top-0 z-30 h-[52px] px-3 flex items-center justify-between bg-[var(--m3-bg)]/95 border-b border-[var(--m3-border)]">
-      <button
-        type="button"
-        onClick={() => {
-          setActiveTab('home');
-          openDetail(null);
-        }}
-        className="text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
-      >
-        Vibra
-      </button>
-
-      {/* Center slot intentionally stays open for the top-center Dynamic Island */}
-
-      <button
-        type="button"
-        onClick={() => setActiveTab('settings')}
-        aria-label="Open settings"
-        className={cn(
-          'min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full transition-colors',
-          activeTab === 'settings'
-            ? 'text-[var(--m3-primary)] bg-[var(--m3-primary-soft)]'
-            : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10'
-        )}
-      >
-        <Settings className="w-5 h-5" />
-      </button>
-    </header>
-  );
 }
 
 export function MobileBottomTabs() {
@@ -402,7 +371,7 @@ export function MobileBottomTabs() {
           aria-label="Mobile navigation"
           className="bg-[var(--m3-surface)] border-t border-[var(--m3-border)] pb-[env(safe-area-inset-bottom)]"
         >
-          <div className="max-w-md mx-auto h-[64px] grid grid-cols-4 items-center px-2">
+          <div className="max-w-md mx-auto h-[64px] grid grid-cols-5 items-center px-2">
             {MOBILE_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id && !detailTarget;
@@ -708,7 +677,7 @@ export function MobileBottomTabs() {
                 onPointerMove={handleNavPointerMove}
                 onPointerUp={handleNavPointerUp}
                 onPointerCancel={handleNavPointerCancel}
-                className="relative h-[62px] rounded-full p-1.5 grid grid-cols-4 items-center gap-0.5 touch-none select-none overflow-visible cursor-grab active:cursor-grabbing"
+                className="relative h-[62px] rounded-full p-1.5 grid grid-cols-5 items-center gap-0.5 touch-none select-none overflow-visible cursor-grab active:cursor-grabbing"
               >
                 {/* Dedicated SVG Refraction Backdrop Layer (sibling of tabs & droplet so overflow-visible droplet never clips) */}
                 <LiquidGlassBackdropLayer
@@ -728,7 +697,7 @@ export function MobileBottomTabs() {
                         opacity: 1,
                         scaleX: 1.08,
                         scaleY: 1.24,
-                        left: `calc(${dragLens.centerPercent}% - 12.5%)`,
+                        left: `calc(${dragLens.centerPercent}% - ${TAB_SLOT_PERCENT / 2}%)`,
                       }}
                       exit={{ opacity: 0, scale: 0.94 }}
                       transition={{
@@ -737,7 +706,8 @@ export function MobileBottomTabs() {
                         scaleY: LIQUID_SPRING,
                         opacity: { duration: 0.14 },
                       }}
-                      className="pointer-events-none absolute top-1 bottom-1 w-1/4 rounded-full z-20"
+                      style={{ width: `${TAB_SLOT_PERCENT}%` }}
+                      className="pointer-events-none absolute top-1 bottom-1 rounded-full z-20"
                     >
                       <LiquidGlassBackdropLayer
                         preset="droplet"
