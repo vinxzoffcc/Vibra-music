@@ -104,6 +104,10 @@ interface YTPlayerInstance {
 
 export type NowPlayingTab = 'player' | 'lyrics' | 'queue';
 
+// How many alternative uploads of the same song we may try before giving up
+// and skipping. Keeps a single bad track from stalling the queue too long.
+const MAX_ALT_TRIES = 3;
+
 interface MusicContextValue {
   // Navigation
   activeTab: NavTab;
@@ -265,6 +269,8 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const bgRecoveryWindowStartRef = useRef(0);
   const lastAutoSkipAtRef = useRef(0);
   const playRetryRef = useRef<string>('');
+  const altTriedRef = useRef<Set<string>>(new Set());
+  const currentTrackRef = useRef<Track | null>(null);
   const settingsRef = useRef<PlayerSettings>(DEFAULT_SETTINGS);
   const popupModeRef = useRef<BackgroundPopupMode>('off');
   const volumeRef = useRef(85);
@@ -290,6 +296,10 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     isMutedRef.current = isMuted;
   }, [isMuted]);
+
+  useEffect(() => {
+    currentTrackRef.current = currentTrack;
+  }, [currentTrack]);
 
   const clearRecoveryTimers = useCallback(() => {
     for (const id of recoveryTimersRef.current) {
@@ -568,8 +578,8 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
               const hardBlock =
                 code === 100 || code === 101 || code === 150;
 
-              // For transient errors, retry the SAME track once before advancing
-              // so a momentary glitch doesn't silently jump to a different song.
+              // Transient errors: retry the SAME video once so a momentary glitch
+              // doesn't silently jump to a different song.
               if (!hardBlock && failedId && playRetryRef.current !== failedId) {
                 playRetryRef.current = failedId;
                 try {
@@ -582,12 +592,55 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
               }
 
               const now = Date.now();
-              if (now - lastAutoSkipAtRef.current > 2500) {
-                lastAutoSkipAtRef.current = now;
-                playRetryRef.current = '';
-                showToast('Track unavailable — skipping to next');
-                nextTrackRef.current(false);
+              if (now - lastAutoSkipAtRef.current < 800) return;
+              lastAutoSkipAtRef.current = now;
+              playRetryRef.current = '';
+
+              const track = currentTrackRef.current;
+              if (failedId) altTriedRef.current.add(failedId);
+
+              // Embed-blocked / region-locked upload: try another upload of the
+              // SAME song so playback continues on this track instead of jumping
+              // to an unrelated track sitting next in the queue.
+              if (track && failedId && altTriedRef.current.size <= MAX_ALT_TRIES) {
+                void (async () => {
+                  try {
+                    const params = new URLSearchParams({
+                      videoId: track.videoId,
+                      title: track.title,
+                      artist: track.artist,
+                      gl: settingsRef.current.region,
+                      exclude: Array.from(altTriedRef.current).join(','),
+                    });
+                    const res = await fetch(
+                      `/api/music/alternative?${params.toString()}`
+                    );
+                    const data = (await res.json()) as {
+                      videoId?: string | null;
+                    };
+                    const alt = data?.videoId;
+                    if (alt && !altTriedRef.current.has(alt)) {
+                      altTriedRef.current.add(alt);
+                      lastLoadedVideoIdRef.current = alt;
+                      try {
+                        ytPlayerRef.current?.loadVideoById(alt);
+                        ytPlayerRef.current?.playVideo();
+                        return;
+                      } catch {
+                        // fall through to skipping
+                      }
+                    }
+                  } catch {
+                    // fall through to skipping
+                  }
+                  showToast('Track unavailable — skipping to next');
+                  nextTrackRef.current(false);
+                })();
+                return;
               }
+
+              showToast('Track unavailable — skipping to next');
+              nextTrackRef.current(false);
             },
           },
         });
@@ -619,6 +672,10 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
 
     let cancelled = false;
     lastLoadedVideoIdRef.current = currentTrack.videoId;
+    // New track: clear the record of failed/alternative videoIds from the
+    // previous track so the recovery flow starts fresh.
+    altTriedRef.current = new Set();
+    playRetryRef.current = '';
 
     if (ytReadyRef.current && ytPlayerRef.current) {
       try {
