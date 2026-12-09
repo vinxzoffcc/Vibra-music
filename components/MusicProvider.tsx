@@ -67,7 +67,7 @@ declare global {
           events?: {
             onReady?: (ev: { target: YTPlayerInstance }) => void;
             onStateChange?: (ev: { data: number; target: YTPlayerInstance }) => void;
-            onError?: () => void;
+            onError?: (ev: { data?: number; target: YTPlayerInstance }) => void;
           };
         }
       ) => YTPlayerInstance;
@@ -264,6 +264,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const bgRecoveryCountRef = useRef(0);
   const bgRecoveryWindowStartRef = useRef(0);
   const lastAutoSkipAtRef = useRef(0);
+  const playRetryRef = useRef<string>('');
   const settingsRef = useRef<PlayerSettings>(DEFAULT_SETTINGS);
   const popupModeRef = useRef<BackgroundPopupMode>('off');
   const volumeRef = useRef(85);
@@ -556,15 +557,36 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
                 nextTrackRef.current(false);
               }
             },
-            onError: () => {
+            onError: (ev) => {
               setIsBuffering(false);
-              if (settingsRef.current.autoSkipOnError) {
-                const now = Date.now();
-                if (now - lastAutoSkipAtRef.current > 2500) {
-                  lastAutoSkipAtRef.current = now;
-                  showToast('Track unavailable — skipping to next');
-                  nextTrackRef.current(false);
+              if (!settingsRef.current.autoSkipOnError) return;
+
+              const code = ev?.data;
+              const failedId = lastLoadedVideoIdRef.current || '';
+              // Codes 100/101/150 mean the video is genuinely not playable in an
+              // embed (private / owner disabled embedding) — retrying won't help.
+              const hardBlock =
+                code === 100 || code === 101 || code === 150;
+
+              // For transient errors, retry the SAME track once before advancing
+              // so a momentary glitch doesn't silently jump to a different song.
+              if (!hardBlock && failedId && playRetryRef.current !== failedId) {
+                playRetryRef.current = failedId;
+                try {
+                  ytPlayerRef.current?.loadVideoById(failedId);
+                  ytPlayerRef.current?.playVideo();
+                } catch {
+                  // ignore
                 }
+                return;
+              }
+
+              const now = Date.now();
+              if (now - lastAutoSkipAtRef.current > 2500) {
+                lastAutoSkipAtRef.current = now;
+                playRetryRef.current = '';
+                showToast('Track unavailable — skipping to next');
+                nextTrackRef.current(false);
               }
             },
           },
