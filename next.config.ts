@@ -44,6 +44,9 @@ const nextConfig: NextConfig = {
     ],
   },
   output: 'standalone',
+  // jsdom + bgutils-js run the BotGuard VM; keep them out of the bundler so
+  // their dynamic requires resolve from node_modules at runtime.
+  serverExternalPackages: ['jsdom', 'bgutils-js'],
   transpilePackages: ['motion'],
   webpack: (config, {dev}) => {
     if (dev && process.env.DISABLE_HMR === 'true') {

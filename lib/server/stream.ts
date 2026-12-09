@@ -1,4 +1,5 @@
 import { Innertube, Platform } from 'youtubei.js';
+import { mintPoToken } from '@/lib/server/po-token';
 
 /** Minimal shape of a youtubei.js streaming format we rely on. */
 interface AudioFormat {
@@ -59,11 +60,12 @@ export interface ResolveResult {
 
 /**
  * The default WEB client now returns SABR-only formats whose URLs are
- * server-side/PO-token gated, so a plain server cannot resolve them. The
- * VISIONOS / IOS / ANDROID_VR clients still hand back ordinary, directly
- * playable URLs, so we ask for those explicitly.
+ * server-side/PO-token gated. The VISIONOS / IOS / ANDROID_VR clients still
+ * hand back ordinary URLs; we try them first, then the web clients as backup.
+ * Datacenter IPs must also carry a PO token (see lib/server/po-token.ts),
+ * otherwise YouTube answers "Sign in to confirm you're not a bot".
  */
-const STREAM_CLIENTS = ['VISIONOS', 'IOS', 'ANDROID_VR'] as const;
+const STREAM_CLIENTS = ['VISIONOS', 'IOS', 'ANDROID_VR', 'WEB', 'MWEB'] as const;
 
 function safeUrl(format: AudioFormat): string {
   try {
@@ -91,8 +93,9 @@ function countAudio(formats: AudioFormat[]): number {
 }
 
 /**
- * Resolve the best playable audio stream, trying several clients. Returns the
- * chosen URL plus a per-client log of what happened (used by the debug mode).
+ * Resolve the best playable audio stream, trying several clients and both
+ * content-bound (video id) and session-bound (visitorData) PO tokens. Returns
+ * the chosen URL plus a per-attempt log of what happened (used by debug mode).
  */
 export async function resolveAudioStream(videoId: string): Promise<ResolveResult> {
   const attempts: StreamAttempt[] = [];
@@ -106,30 +109,54 @@ export async function resolveAudioStream(videoId: string): Promise<ResolveResult
     };
   }
 
-  for (const client of STREAM_CLIENTS) {
+  // Mint PO tokens (best effort). Playback examples bind to the visitorData,
+  // but content-bound (video) tokens are also accepted, so we try both.
+  const visitorData = (yt as any).session?.context?.client?.visitorData || '';
+  const tokens: { label: string; token?: string }[] = [];
+  let potError = '';
+  try {
+    tokens.push({ label: 'video', token: await mintPoToken(videoId) });
+  } catch (e) {
+    potError = (e as Error).message;
+  }
+  if (visitorData) {
     try {
-      const info = await yt.getInfo(videoId, { client });
-      const status = info.playability_status?.status;
-      const reason = info.playability_status?.reason;
-      const data = info.streaming_data;
-      const formats = [
-        ...(data?.formats || []),
-        ...(data?.adaptive_formats || []),
-      ] as unknown as AudioFormat[];
-      const audioFormats = countAudio(formats);
-      attempts.push({ client, status, reason, audioFormats });
-
-      const chosen = pickAudio(formats);
-      if (!chosen) continue;
-
-      const url = safeUrl(chosen) || (await chosen.decipher(yt.session.player));
-      if (!url) continue;
-
-      return { url, mimeType: chosen.mime_type, bitrate: chosen.bitrate, attempts };
+      tokens.push({ label: 'visitor', token: await mintPoToken(visitorData) });
     } catch (e) {
-      attempts.push({ client, audioFormats: 0, error: (e as Error).message });
+      if (!potError) potError = (e as Error).message;
+    }
+  }
+  if (tokens.length === 0) tokens.push({ label: 'none' });
+
+  for (const client of STREAM_CLIENTS) {
+    for (const t of tokens) {
+      const where = `${client}/${t.label}`;
+      try {
+        const info = await yt.getInfo(videoId, { client, po_token: t.token } as any);
+        const status = info.playability_status?.status;
+        const reason = info.playability_status?.reason;
+        const data = info.streaming_data;
+        const formats = [
+          ...(data?.formats || []),
+          ...(data?.adaptive_formats || []),
+        ] as unknown as AudioFormat[];
+        attempts.push({ client: where, status, reason, audioFormats: countAudio(formats) });
+
+        const chosen = pickAudio(formats);
+        if (!chosen) continue;
+
+        const url = safeUrl(chosen) || (await chosen.decipher(yt.session.player));
+        if (!url) continue;
+
+        return { url, mimeType: chosen.mime_type, bitrate: chosen.bitrate, attempts };
+      } catch (e) {
+        attempts.push({ client: where, audioFormats: 0, error: (e as Error).message });
+      }
     }
   }
 
+  if (potError) {
+    attempts.push({ client: 'po-token', audioFormats: 0, error: potError });
+  }
   return { url: null, attempts };
 }
