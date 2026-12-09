@@ -10,13 +10,18 @@
  *   2. Mint a short PO token locally from that integrity token, bound to a
  *      content string (a video id or the session's visitorData).
  *
- * Steps 1 is expensive (~1-2s) but cached for ~80% of the TTL, so warm
- * serverless invocations reuse it. Nothing here is a third-party API: the
- * request key is YouTube's own public BotGuard key.
+ * The BotGuard challenge MUST come from the YouTube homepage (ytcfg + ytAtN),
+ * not from the generic /att/get or WAA endpoints: those lack the page's
+ * EVENT_ID (yt.config_), and YouTube rejects tokens minted without it. This
+ * mirrors Brainicism/bgutil-ytdlp-pot-provider's 2026 homepage-challenge patch.
+ *
+ * Nothing here is a third-party API: the request key is YouTube's own public
+ * BotGuard key.
  */
 
 // YouTube's public BotGuard request key. Stable, and not a secret.
 const REQUEST_KEY = 'O43z0dpjhgX20SCx4KAo';
+const HOMEPAGE = 'https://www.youtube.com/';
 
 interface Minter {
   mintAsWebsafeString(binding: string): Promise<string>;
@@ -32,6 +37,12 @@ interface MinterState {
   expiresAt: number;
 }
 
+interface Challenge {
+  program: string;
+  globalName: string;
+  interpreterJavascript: string;
+}
+
 let domReady = false;
 let state: MinterState | null = null;
 let inFlight: Promise<MinterState> | null = null;
@@ -41,14 +52,19 @@ let inFlight: Promise<MinterState> | null = null;
  * navigator, and they must live on globalThis because the interpreter attaches
  * its entry point to the global scope when evaluated.
  */
-async function ensureDom(): Promise<void> {
+async function ensureDom(userAgent: string): Promise<void> {
   if (domReady) return;
 
   const mod: any = await import('jsdom');
   const JSDOM = mod.JSDOM ?? mod.default?.JSDOM;
-  const dom = new JSDOM('<!DOCTYPE html><html><head></head><body></body></html>', {
-    url: 'https://www.youtube.com/',
-    referrer: 'https://www.youtube.com/',
+  const ResourceLoader = mod.ResourceLoader ?? mod.default?.ResourceLoader;
+  // navigator.userAgent is sourced from the ResourceLoader, so it must be a
+  // ResourceLoader instance (a plain object throws "resources must be an
+  // instance of ResourceLoader").
+  const dom = new JSDOM('<!DOCTYPE html><html lang="en"><head></head><body></body></html>', {
+    url: HOMEPAGE,
+    referrer: HOMEPAGE,
+    resources: ResourceLoader ? new ResourceLoader({ userAgent }) : undefined,
   });
 
   const g = globalThis as any;
@@ -68,25 +84,83 @@ async function ensureDom(): Promise<void> {
   domReady = true;
 }
 
-async function createMinter(): Promise<MinterState> {
-  await ensureDom();
+/**
+ * Fetch the YouTube homepage and pull out a self-consistent (ytcfg, ytAtN)
+ * challenge pair. Injects yt.config_ into the global so BotGuard's snapshot can
+ * read EVENT_ID — without it YouTube rejects the resulting token.
+ */
+async function fetchHomepageChallenge(userAgent: string): Promise<Challenge | null> {
+  const res = await fetch(HOMEPAGE, {
+    headers: {
+      accept: '*/*',
+      'accept-language': 'en-US,en;q=0.7',
+      'user-agent': userAgent,
+    },
+  });
+  const html = await res.text();
 
-  const botguard: any = await import('bgutils-js/botguard');
-  const webpo: any = await import('bgutils-js/webpo');
+  const ytcfgMatch = html.match(/ytcfg\.set\(([\s\S]+?)\);/);
+  if (ytcfgMatch) {
+    try {
+      const config = JSON.parse(ytcfgMatch[1]);
+      const g = globalThis as any;
+      g.yt = { config_: config };
+      if (g.window) g.window.yt = g.yt;
+    } catch {
+      // Best effort: a malformed ytcfg just means BotGuard runs without EVENT_ID.
+    }
+  }
+
+  const attMatch = html.match(/window\.ytAtN\(\s*({[\s\S]*?})\s*\)/);
+  if (!attMatch) return null;
+
   const utils: any = await import('bgutils-js/utils');
+  const attData: any = utils.parseLooseJSON(attMatch[1]);
+  const bg = attData?.R?.bgChallenge;
+  const interpreterUrl = bg?.interpreterUrl?.privateDoNotAccessOrElseTrustedResourceUrlWrappedValue;
+  if (!bg?.program || !interpreterUrl) return null;
 
+  const script = await fetch(`https:${interpreterUrl}`);
+  const interpreterJavascript = await script.text();
+  if (!interpreterJavascript) return null;
+
+  return { program: bg.program, globalName: bg.globalName, interpreterJavascript };
+}
+
+/** Legacy fallback: generic WAA /att/get challenge. Usually rejected by YouTube. */
+async function fetchWaaChallenge(): Promise<Challenge> {
+  const botguard: any = await import('bgutils-js/botguard');
   const challenge = await botguard.getChallenge({
     requestKey: REQUEST_KEY,
     fetchFunction: fetch,
   });
-
-  const interpreter =
+  const interpreterJavascript =
     challenge.interpreterJavascript?.privateDoNotAccessOrElseSafeScriptWrappedValue;
-  if (!interpreter) throw new Error('BotGuard challenge contained no interpreter');
+  if (!interpreterJavascript) throw new Error('BotGuard challenge contained no interpreter');
+  return {
+    program: challenge.program,
+    globalName: challenge.globalName,
+    interpreterJavascript,
+  };
+}
+
+async function createMinter(): Promise<MinterState> {
+  const utils: any = await import('bgutils-js/utils');
+  const USER_AGENT: string = utils.USER_AGENT || 'Mozilla/5.0';
+
+  // The homepage challenge needs jsdom installed first so its script can attach.
+  await ensureDom(USER_AGENT);
+
+  const challenge =
+    (await fetchHomepageChallenge(USER_AGENT).catch(() => null)) ??
+    (await fetchWaaChallenge());
 
   // Evaluate the VM; it registers itself on globalThis under challenge.globalName.
   // eslint-disable-next-line no-new-func
-  new Function(interpreter)();
+  new Function(challenge.interpreterJavascript)();
+
+  const botguard: any = await import('bgutils-js/botguard');
+  const webpo: any = await import('bgutils-js/webpo');
 
   const client = await botguard.BotGuardClient.create({
     program: challenge.program,
@@ -98,7 +172,7 @@ async function createMinter(): Promise<MinterState> {
   const webPoSignalOutput: any[] = [];
   const botguardResponse = await client.snapshot({ webPoSignalOutput });
 
-  const res = await fetch(utils.buildURL('GenerateIT', false), {
+  const res = await fetch(utils.buildURL('GenerateIT'), {
     method: 'POST',
     headers: utils.getHeaders(),
     body: JSON.stringify([REQUEST_KEY, botguardResponse]),
