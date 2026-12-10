@@ -187,21 +187,21 @@ export function resolveMetrolistTheme(
     ? settings.pureBlack
       ? {
           bg: '#000000',
-          surface: '#0C0C0F',
-          surfaceHigh: '#16161B',
+          surface: '#0A0A0B',
+          surfaceHigh: '#141417',
           border: 'rgba(255, 255, 255, 0.10)',
         }
       : {
-          bg: '#111216',
-          surface: '#1A1B20',
-          surfaceHigh: '#23252C',
-          border: 'rgba(255, 255, 255, 0.08)',
+          bg: '#000000',
+          surface: '#131316',
+          surfaceHigh: '#1F1F24',
+          border: 'rgba(255, 255, 255, 0.09)',
         }
     : {
-        bg: '#F7F8FC',
+        bg: '#F4F4F6',
         surface: '#FFFFFF',
-        surfaceHigh: '#EDF0F7',
-        border: 'rgba(15, 23, 42, 0.08)',
+        surfaceHigh: '#ECECEF',
+        border: 'rgba(10, 10, 12, 0.07)',
       };
 
   return {

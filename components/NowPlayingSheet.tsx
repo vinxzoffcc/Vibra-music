@@ -312,10 +312,10 @@ export function NowPlayingSheet() {
                 <div className="flex flex-col gap-4 sm:gap-5 w-full max-w-md mx-auto min-w-0">
                   <div className="flex items-start justify-between gap-2.5 min-w-0">
                     <div className="min-w-0 flex-1">
-                      <h2 className="text-xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white truncate">
+                      <h2 className="vibra-headline text-[26px] sm:text-[38px] text-slate-900 dark:text-white truncate">
                         {currentTrack.title}
                       </h2>
-                      <p className="text-base text-slate-600 dark:text-slate-300 mt-1 truncate">
+                      <p className="text-[15px] text-slate-600 dark:text-slate-300 mt-1.5 truncate">
                         {currentTrack.artist}
                         {currentTrack.album?.name && (
                           <>

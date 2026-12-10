@@ -207,7 +207,7 @@ export function DetailView() {
                   </form>
                 ) : (
                   <div className="flex items-center gap-2">
-                    <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-950 dark:text-white truncate">
+                    <h1 className="vibra-headline text-[30px] sm:text-[40px] text-slate-950 dark:text-white truncate">
                       {userPlaylist.name}
                     </h1>
                     <button
@@ -514,7 +514,7 @@ export function DetailView() {
                   <p className="text-xs font-semibold uppercase tracking-wider text-[var(--m3-primary)]">
                     {remote.kind}
                   </p>
-                  <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-950 dark:text-white leading-tight">
+                  <h1 className="vibra-headline text-[30px] sm:text-[40px] text-slate-950 dark:text-white leading-tight">
                     {remote.title}
                   </h1>
                   <p className="text-sm text-slate-600 dark:text-slate-300">

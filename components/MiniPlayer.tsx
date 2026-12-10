@@ -112,7 +112,7 @@ export function MiniPlayer() {
               type="button"
               onClick={togglePlayPause}
               aria-label={isPlaying ? 'Pause' : 'Play'}
-              className="min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center rounded-full bg-[var(--m3-primary)] text-[var(--m3-on-primary)] hover:scale-[1.04] active:scale-[0.96] transition-transform"
+              className="min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center rounded-full vibra-accent-grad text-white shadow-md hover:scale-[1.04] active:scale-[0.96] transition-transform"
             >
               {isBuffering ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

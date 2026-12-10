@@ -290,8 +290,8 @@ export function MobileBottomTabs() {
         {/* Lightweight Solid MiniPlayer Strip above bottom nav */}
         {currentTrack && (
           <div className="px-2.5 pb-2">
-            <div className="relative max-w-md mx-auto h-[56px] rounded-[18px] metro-surface shadow-lg px-2.5 flex items-center gap-2.5 overflow-hidden">
-              <div className="pointer-events-none absolute inset-x-3 bottom-0 h-[2px] bg-black/5 dark:bg-white/10 rounded-full overflow-hidden">
+            <div className="relative max-w-md mx-auto h-[60px] rounded-full metro-surface shadow-lg px-2 flex items-center gap-2.5 overflow-hidden">
+              <div className="pointer-events-none absolute inset-x-5 bottom-0 h-[2px] bg-black/5 dark:bg-white/10 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-[var(--m3-primary)] transition-[width] duration-200"
                   style={{ width: `${progress}%` }}
@@ -307,12 +307,12 @@ export function MobileBottomTabs() {
                 <ArtworkImage
                   src={currentTrack.thumbnail}
                   alt={currentTrack.title}
-                  className="w-10 h-10 shrink-0"
-                  rounded="rounded-[10px]"
+                  className="w-11 h-11 shrink-0"
+                  rounded="rounded-xl"
                   sizeHint="sm"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13.5px] font-semibold text-slate-900 dark:text-white truncate">
+                  <p className="text-[14px] font-bold text-slate-900 dark:text-white truncate">
                     {currentTrack.title}
                   </p>
                   <p className="text-[11.5px] text-slate-500 dark:text-slate-400 truncate">
@@ -326,7 +326,7 @@ export function MobileBottomTabs() {
                   type="button"
                   onClick={handlePlayIdleOrToggle}
                   aria-label={isPlaying ? 'Pause' : 'Play'}
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-slate-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 active:scale-90 transition-all"
+                  className="w-11 h-11 rounded-full flex items-center justify-center vibra-accent-grad text-white shadow-md active:scale-90 transition-all"
                 >
                   {isBuffering ? (
                     <Loader2 className="w-[18px] h-[18px] animate-spin" />
@@ -340,9 +340,9 @@ export function MobileBottomTabs() {
                   type="button"
                   onClick={() => nextTrack(true)}
                   aria-label="Next track"
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-black/5 dark:hover:bg-white/10 active:scale-90 transition-all"
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-black/5 dark:hover:bg-white/10 active:scale-90 transition-all"
                 >
-                  <SkipForward className="w-[17px] h-[17px] fill-current" />
+                  <SkipForward className="w-[18px] h-[18px] fill-current" />
                 </button>
                 <button
                   type="button"
@@ -353,7 +353,7 @@ export function MobileBottomTabs() {
                       : 'Close Dynamic Island popup'
                   }
                   className={cn(
-                    'w-9 h-9 rounded-full flex items-center justify-center active:scale-90 transition-all',
+                    'w-10 h-10 rounded-full flex items-center justify-center active:scale-90 transition-all',
                     popupMode !== 'off'
                       ? 'text-[var(--m3-primary)] bg-[var(--m3-primary-soft)]'
                       : 'text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10'
@@ -386,7 +386,7 @@ export function MobileBottomTabs() {
                     className={cn(
                       'w-14 h-8 rounded-full flex items-center justify-center transition-colors',
                       isActive
-                        ? 'bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)]'
+                        ? 'bg-[var(--m3-primary-soft)] text-[var(--m3-primary)]'
                         : 'text-slate-600 dark:text-slate-300'
                     )}
                   >
@@ -401,7 +401,7 @@ export function MobileBottomTabs() {
                     className={cn(
                       'text-[11px] leading-none tracking-tight',
                       isActive
-                        ? 'font-bold text-slate-900 dark:text-white'
+                        ? 'font-bold text-[var(--m3-primary)]'
                         : 'font-medium text-slate-500 dark:text-slate-400'
                     )}
                   >

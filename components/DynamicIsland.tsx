@@ -79,7 +79,7 @@ export function DynamicIsland() {
             transition={{ duration: 0.16 }}
             onClick={() => setExpanded(false)}
             aria-hidden="true"
-            className="fixed inset-0 z-[54] bg-black/25"
+            className="fixed inset-0 z-[54] bg-black/30"
           />
         )}
       </AnimatePresence>
@@ -90,37 +90,52 @@ export function DynamicIsland() {
           {expanded && currentTrack ? (
             <motion.section
               key="island-expanded"
-              initial={{ opacity: 0, scale: 0.88, y: -8 }}
+              initial={{ opacity: 0, scale: 0.9, y: -8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: -6 }}
+              exit={{ opacity: 0, scale: 0.92, y: -6 }}
               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
               aria-label="Dynamic Island expanded player"
-              className="pointer-events-auto w-[min(360px,calc(100vw-24px))] rounded-[28px] dynamic-island-glass text-white p-4 space-y-3.5"
+              className="pointer-events-auto w-[min(392px,calc(100vw-24px))] rounded-[32px] dynamic-island-glass text-white px-4 pt-3.5 pb-3"
             >
-              {/* Top Row: Artwork + Track Meta + Actions */}
-              <div className="flex items-center gap-3">
+              {/* Top Row: Artwork + Track Meta + Quick Actions */}
+              <div className="flex items-center gap-3.5">
                 <ArtworkImage
                   src={currentTrack.thumbnail}
                   alt={currentTrack.title}
-                  className="w-12 h-12 shadow-md"
+                  className="w-14 h-14 shadow-lg"
                   rounded="rounded-2xl"
-                  sizeHint="sm"
+                  sizeHint="md"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-white truncate">
+                  <p className="text-[15px] font-bold leading-tight text-white truncate">
                     {currentTrack.title}
                   </p>
-                  <p className="text-xs text-white/65 truncate">
+                  <p className="text-[12.5px] text-white/60 truncate mt-0.5">
                     {currentTrack.artist}
                   </p>
                   {activeLyric && (
-                    <p className="text-[11px] font-medium text-[var(--m3-primary)] truncate mt-0.5">
+                    <p className="text-[11.5px] font-medium text-[var(--m3-primary)] truncate mt-1">
                       {activeLyric}
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center gap-0.5 shrink-0">
+                <div className="flex items-center gap-0.5 shrink-0 self-start">
+                  <button
+                    type="button"
+                    onClick={() => toggleLike(currentTrack)}
+                    aria-label={liked ? 'Unlike track' : 'Like track'}
+                    className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-full hover:bg-white/10 transition-colors"
+                  >
+                    <Heart
+                      className={cn(
+                        'w-[17px] h-[17px]',
+                        liked
+                          ? 'fill-[var(--m3-primary)] text-[var(--m3-primary)]'
+                          : 'text-white/70'
+                      )}
+                    />
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -134,42 +149,27 @@ export function DynamicIsland() {
                     }
                     title="Pop-out Dynamic Island for background play"
                     className={cn(
-                      'min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full transition-colors',
+                      'min-h-[34px] min-w-[34px] flex items-center justify-center rounded-full transition-colors',
                       popupMode !== 'off'
                         ? 'text-[var(--m3-primary)] bg-white/12'
                         : 'text-white/70 hover:text-white hover:bg-white/10'
                     )}
                   >
-                    <PictureInPicture2 className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleLike(currentTrack)}
-                    aria-label={liked ? 'Unlike track' : 'Like track'}
-                    className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full hover:bg-white/10 transition-colors"
-                  >
-                    <Heart
-                      className={cn(
-                        'w-4 h-4',
-                        liked
-                          ? 'fill-[var(--m3-primary)] text-[var(--m3-primary)]'
-                          : 'text-white/70'
-                      )}
-                    />
+                    <PictureInPicture2 className="w-[17px] h-[17px]" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setExpanded(false)}
                     aria-label="Collapse Dynamic Island"
-                    className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full text-white/65 hover:text-white hover:bg-white/10 transition-colors"
+                    className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-[17px] h-[17px]" />
                   </button>
                 </div>
               </div>
 
-              {/* Scrubber */}
-              <div className="space-y-1">
+              {/* Progress Scrubber + Timestamps */}
+              <div className="mt-3.5 space-y-1.5">
                 <input
                   type="range"
                   min={0}
@@ -177,16 +177,16 @@ export function DynamicIsland() {
                   value={Math.min(currentTime, duration)}
                   onChange={(e) => seekTo(Number(e.target.value))}
                   aria-label="Dynamic Island seek bar"
-                  className="w-full h-1.5 rounded-full appearance-none cursor-pointer bg-white/18 accent-[var(--m3-primary)]"
+                  className="w-full h-1.5 rounded-full appearance-none cursor-pointer bg-white/20 accent-white"
                 />
-                <div className="flex items-center justify-between text-[11px] font-mono-nums text-white/60">
+                <div className="flex items-center justify-between text-[11.5px] font-mono-nums text-white/55">
                   <span>{formatDuration(currentTime)}</span>
                   <span>-{formatDuration(remainingSec)}</span>
                 </div>
               </div>
 
-              {/* Transport & Full-Player Shortcuts */}
-              <div className="flex items-center justify-between pt-0.5">
+              {/* Transport Row */}
+              <div className="flex items-center justify-between mt-1.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -195,31 +195,31 @@ export function DynamicIsland() {
                     setIsNowPlayingOpen(true);
                   }}
                   aria-label="Open synced lyrics"
-                  className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors"
                 >
-                  <MessageSquareQuote className="w-4 h-4" />
+                  <MessageSquareQuote className="w-[19px] h-[19px]" />
                 </button>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-6">
                   <button
                     type="button"
                     onClick={prevTrack}
                     aria-label="Dynamic Island previous track"
-                    className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-white/85 hover:bg-white/10 transition-colors"
+                    className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-white/90 hover:text-white hover:bg-white/10 transition-colors"
                   >
-                    <SkipBack className="w-4 h-4 fill-current" />
+                    <SkipBack className="w-[22px] h-[22px] fill-current" />
                   </button>
 
                   <button
                     type="button"
                     onClick={togglePlayPause}
                     aria-label={isPlaying ? 'Dynamic Island pause' : 'Dynamic Island play'}
-                    className="w-10 h-10 flex items-center justify-center rounded-full bg-white text-slate-950 hover:scale-105 active:scale-95 transition-transform"
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-white hover:scale-105 active:scale-95 transition-transform"
                   >
                     {isPlaying ? (
-                      <Pause className="w-4 h-4 fill-current" />
+                      <Pause className="w-7 h-7 fill-current" />
                     ) : (
-                      <Play className="w-4 h-4 fill-current ml-0.5" />
+                      <Play className="w-7 h-7 fill-current ml-0.5" />
                     )}
                   </button>
 
@@ -227,9 +227,9 @@ export function DynamicIsland() {
                     type="button"
                     onClick={() => nextTrack(true)}
                     aria-label="Dynamic Island next track"
-                    className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-white/85 hover:bg-white/10 transition-colors"
+                    className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-white/90 hover:text-white hover:bg-white/10 transition-colors"
                   >
-                    <SkipForward className="w-4 h-4 fill-current" />
+                    <SkipForward className="w-[22px] h-[22px] fill-current" />
                   </button>
                 </div>
 
@@ -241,9 +241,9 @@ export function DynamicIsland() {
                     setIsNowPlayingOpen(true);
                   }}
                   aria-label="Open full player"
-                  className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors"
                 >
-                  <Maximize2 className="w-4 h-4" />
+                  <Maximize2 className="w-[19px] h-[19px]" />
                 </button>
               </div>
             </motion.section>
@@ -271,12 +271,12 @@ export function DynamicIsland() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.92 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="pointer-events-auto relative h-9 pl-1.5 pr-2.5 rounded-full dynamic-island-glass text-white flex items-center gap-2 max-w-[min(184px,calc(100vw-164px))] sm:max-w-[270px] hover:scale-[1.02] active:scale-[0.98] transition-transform overflow-hidden"
+              className="pointer-events-auto relative h-10 pl-1.5 pr-3 rounded-full dynamic-island-glass text-white flex items-center gap-2.5 max-w-[min(196px,calc(100vw-164px))] sm:max-w-[280px] hover:scale-[1.02] active:scale-[0.98] transition-transform overflow-hidden"
             >
               {/* Subtle hairline progress along bottom edge of Dynamic Island */}
               <div
                 aria-hidden="true"
-                className="absolute bottom-0 left-3 right-3 h-[1.5px] bg-white/10 rounded-full overflow-hidden"
+                className="absolute bottom-0 left-4 right-4 h-[1.5px] bg-white/12 rounded-full overflow-hidden"
               >
                 <div
                   className="h-full bg-[var(--m3-primary)]"
@@ -287,19 +287,19 @@ export function DynamicIsland() {
               <ArtworkImage
                 src={currentTrack.thumbnail}
                 alt={currentTrack.title}
-                className="w-6 h-6"
-                rounded="rounded-full"
+                className="w-7 h-7"
+                rounded="rounded-lg"
                 sizeHint="sm"
               />
 
-              <span className="text-xs font-medium text-white/95 truncate flex-1 text-left">
+              <span className="text-[12.5px] font-semibold text-white/95 truncate flex-1 text-left">
                 {currentTrack.title}
               </span>
 
               {/* 3-Bar Live Audio Activity Waveform (CSS compositor-only scaleY) */}
               <span
                 aria-hidden="true"
-                className="flex items-end gap-[2px] h-3 shrink-0"
+                className="flex items-end gap-[2px] h-3.5 shrink-0"
               >
                 <span
                   className={cn(

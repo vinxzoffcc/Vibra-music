@@ -8,11 +8,11 @@
     --font-body: var(--font-dm-sans), system-ui, sans-serif;
     --font-mono: var(--font-jetbrains), monospace;
 
-    /* Default Metrolist Material 3 Light Tokens */
-    --m3-bg: #F7F8FC;
+    /* Vibra · Light surface — clean, airy, generous radii (Auvalys-inspired) */
+    --m3-bg: #F4F4F6;
     --m3-surface: #FFFFFF;
-    --m3-surface-high: #EDF0F7;
-    --m3-border: rgba(15, 23, 42, 0.08);
+    --m3-surface-high: #ECECEF;
+    --m3-border: rgba(10, 10, 12, 0.07);
     --m3-primary: #1B5FC7;
     --m3-on-primary: #FFFFFF;
     --m3-primary-container: #D8E5FF;
@@ -22,15 +22,21 @@
     --lyrics-neutral-active: #0F172A;
     --lyrics-neutral-inactive: rgba(15, 23, 42, 0.34);
     --lyrics-theme-inactive: rgba(15, 23, 42, 0.32);
+
+    /* Vibra radius scale — bigger, softer cards */
+    --r-card: 28px;
+    --r-card-sm: 22px;
+    --r-tile: 24px;
+    --r-chip: 999px;
   }
 
   .dark {
     color-scheme: dark;
-    /* Default Metrolist Material 3 Dark Tonal Tokens */
-    --m3-bg: #111216;
-    --m3-surface: #1A1B20;
-    --m3-surface-high: #23252C;
-    --m3-border: rgba(255, 255, 255, 0.08);
+    /* Vibra · Dark surface — deep obsidian black with elevated cards */
+    --m3-bg: #000000;
+    --m3-surface: #131316;
+    --m3-surface-high: #1F1F24;
+    --m3-border: rgba(255, 255, 255, 0.09);
     --m3-primary: #A8C7FA;
     --m3-on-primary: #062E6F;
     --m3-primary-container: #0842A0;
@@ -43,10 +49,10 @@
   }
 
   .dark.pure-black {
-    /* Metrolist AMOLED Pure Black Overrides */
+    /* Vibra AMOLED Pure Black Overrides */
     --m3-bg: #000000;
-    --m3-surface: #0C0C0F;
-    --m3-surface-high: #16161B;
+    --m3-surface: #0A0A0B;
+    --m3-surface-high: #141417;
     --m3-border: rgba(255, 255, 255, 0.10);
   }
 
@@ -80,6 +86,41 @@
 .metro-surface-high {
   background-color: var(--m3-surface-high);
   border: 1px solid var(--m3-border);
+}
+
+/* Vibra · Auvalys-inspired headline typography (big, tight, bold) */
+.vibra-headline {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+}
+
+/* Vibra signature accent gradient — the intentional "slight difference" from Auvalys's monochrome */
+.vibra-accent-grad {
+  background-image: linear-gradient(135deg, #4f8df7 0%, #7c5cff 55%, #c15cff 100%);
+}
+
+.vibra-accent-text {
+  background-image: linear-gradient(135deg, #4f8df7 0%, #7c5cff 60%, #c15cff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Vibra · Quick-pick tiles (home grid chips) */
+.vibra-tile {
+  background-color: var(--m3-surface);
+  border: 1px solid var(--m3-border);
+  border-radius: var(--r-tile);
+}
+
+/* Ambient now-playing canvas — artwork-driven glow over deep black */
+.vibra-ambient-canvas {
+  background-color: #000;
+  background-image:
+    radial-gradient(120% 85% at 18% 6%, rgba(255, 255, 255, 0.12) 0%, transparent 55%),
+    radial-gradient(140% 110% at 84% 96%, rgba(0, 0, 0, 0.55) 0%, transparent 62%);
 }
 
 /* Selective iOS 27 Liquid Glass — Reserved ONLY for key floating surfaces (MiniPlayer, Desktop Sidebar, Popovers) */

@@ -249,7 +249,7 @@ test('Metrolist theme resolver supports Pure Black AMOLED, Light mode, and Dynam
     dynamicColor: false,
     accentPreset: 'emerald',
   });
-  assert.equal(light.tokens.bg, '#F7F8FC');
+  assert.equal(light.tokens.bg, '#F4F4F6');
   assert.equal(light.activePreset, 'emerald');
 
   const dynamicTrackA = resolveMetrolistTheme(
@@ -271,7 +271,7 @@ test('Metrolist theme resolver supports Pure Black AMOLED, Light mode, and Dynam
     { videoId: 'fHI8X4OXluQ', title: 'Blinding Lights' }
   );
   assert.equal(dynamicTrackA.activePreset, dynamicTrackB.activePreset);
-  assert.equal(dynamicTrackA.tokens.bg, '#111216');
+  assert.equal(dynamicTrackA.tokens.bg, '#000000');
 });
 
 test('Background popup strategy cascade, visibility recovery, drift correction & Media Session clamping', () => {

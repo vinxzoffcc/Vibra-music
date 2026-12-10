@@ -744,7 +744,7 @@ export function SearchView() {
           {/* Primary Vibes Column */}
           <section className="lg:col-span-8 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h1 className="text-[26px] sm:text-[28px] font-bold tracking-tight">
+              <h1 className="vibra-headline text-[28px] sm:text-[34px]">
                 Vibes
               </h1>
               {searchHistory.length > 0 && (

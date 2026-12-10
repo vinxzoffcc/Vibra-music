@@ -435,7 +435,7 @@ export function SettingsView() {
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight">
+            <h1 className="vibra-headline text-[30px] sm:text-[38px]">
               Settings
             </h1>
             <p className="text-[13px] opacity-65 mt-0.5">

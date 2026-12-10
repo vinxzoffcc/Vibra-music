@@ -467,38 +467,38 @@ export function HomeView() {
     <div className="space-y-8 pb-8">
       {/* Top Greeting Header & Mood Chips */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-[26px] sm:text-[32px] font-bold tracking-tight leading-tight truncate">
+            <h1 className="vibra-headline text-[34px] sm:text-[44px] truncate">
               {greeting}
             </h1>
-            <p className="text-[13px] opacity-60 mt-0.5 truncate">
+            <p className="text-[13.5px] opacity-55 mt-1 truncate">
               Curated mixes & live YouTube Music picks
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 pb-1">
             <button
               type="button"
               onClick={() => setActiveTab('search')}
               aria-label="Search music"
-              className="w-10 h-10 rounded-full metro-surface flex items-center justify-center hover:brightness-110 transition-all"
+              className="w-11 h-11 rounded-full metro-surface flex items-center justify-center hover:brightness-110 active:scale-95 transition-all"
             >
-              <Search className="w-[18px] h-[18px]" />
+              <Search className="w-[19px] h-[19px]" />
             </button>
             <button
               type="button"
               onClick={() => void refreshHome()}
               disabled={loading}
               aria-label="Refresh home feed"
-              className="w-10 h-10 rounded-full metro-surface flex items-center justify-center hover:brightness-110 transition-all disabled:opacity-50"
+              className="w-11 h-11 rounded-full metro-surface flex items-center justify-center hover:brightness-110 active:scale-95 transition-all disabled:opacity-50"
             >
-              <RefreshCw className={`w-[17px] h-[17px] ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-[18px] h-[18px] ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
         </div>
 
         {/* Mood Filter Chips */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 -mx-4 px-4">
           {HOME_MOOD_CHIPS.map((chip) => {
             const active = selectedMood === chip.id;
             return (
@@ -506,9 +506,9 @@ export function HomeView() {
                 key={chip.id}
                 type="button"
                 onClick={() => void handleSelectMood(chip.id, chip.query)}
-                className={`px-3.5 h-8 rounded-full text-[13px] font-semibold shrink-0 transition-all ${
+                className={`px-4 h-9 rounded-full text-[13.5px] font-semibold shrink-0 transition-all active:scale-95 ${
                   active
-                    ? 'bg-[var(--m3-primary)] text-[var(--m3-on-primary)]'
+                    ? 'vibra-accent-grad text-white shadow-md'
                     : 'metro-surface text-neutral-700 dark:text-neutral-200 hover:brightness-110'
                 }`}
               >
